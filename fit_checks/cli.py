@@ -9,6 +9,7 @@ from pathlib import Path
 from . import __version__
 from .evidence import Invalid, Report, document, read_file
 from .geometry import evaluate, token
+from .template import draft
 from .proposal import suggest
 from .board import compare, inventory, library_map, read
 
@@ -110,6 +111,21 @@ def main(argv=None) -> int:
             "--ref", action="append", default=[], help="also check this reference (repeatable)"
         )
         cmd.add_argument("--json", action="store_true")
+    cmd = commands.add_parser(
+        "draft", help="extract an incomplete panel template from a reference board"
+    )
+    cmd.set_defaults(run=draft)
+    cmd.add_argument("board", type=Path)
+    cmd.add_argument("--board-sha256")
+    cmd.add_argument("--datum", required=True, help="mounting hole that defines the XY origin")
+    cmd.add_argument(
+        "--mount", action="append", default=[], help="additional mounting hole (repeatable)"
+    )
+    cmd.add_argument(
+        "--port", action="append", required=True, help="connector to include (repeatable)"
+    )
+    cmd.add_argument("--out", required=True, type=Path, help="new JSON file")
+    cmd.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     report = args.run(args)
     output = report.render(args.json)
