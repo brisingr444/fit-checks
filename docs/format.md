@@ -1,0 +1,61 @@
+# Coordinate and input contract · v1
+
+Start with [panel.json](../examples/bench/panel.json) and
+[board.json](../examples/bench/board.json). JSON must be UTF-8, at most 4 MiB
+per file. No duplicates, expressions, NaN, infinity or numeric strings. Supply
+distances in mm, angles in degrees, with up to six decimal places and absolute
+values ≤ 1,000,000. Both documents require a revision token. References,
+library identifiers and revisions are case-sensitive ASCII tokens beginning
+with a letter or digit followed by letters, digits or `_@:+./-` (128 total).
+Up to 256 entries per map. Avoid tabs or trailing spaces inside identifiers.
+
+## Registration
+
+Look from the outside of the front panel: X increases right, Y increases into
+the case (the board extends away from you), Z increases up. This is
+`right-in-up`. Both files use this same axis orientation. The panel defines
+**datum_xy**, the board coordinates corresponding to the assembly XY origin.
+Subtract it from each board XY. The panel's **board_top_z** locates the top
+board surface in the assembly. Do not flip or rotate one input relative to the
+other. No alignment is inferred. A common translation of the exported XY
+coordinates and datum changes nothing; a shifted board alone is a real change.
+
+## Mounts
+
+For every contracted reference the panel gives the target standoff XY
+and nominal drill diameter. The board gives the measured hole center XY
+and drill diameter. A diameter must be positive and match exactly; this is
+a design nominal, **not** a fabrication tolerance. Radial position error
+must be at most the panel's nonnegative **mount_tolerance**. The reported
+error rounds up to the nearest nanometre, so a miss cannot round to a pass.
+
+## Ports
+
+The candidate gives the footprint library ID, origin XY, front/back side and
+rotation. Only front-facing (board top, F.Cu) footprints are supported; the
+library ID and angle must match the panel. Angle comparison is modulo 360°.
+A library ID is not a verification of the underlying footprint geometry.
+Review footprint revisions independently.
+
+The panel supplies an **opening_xz** rectangle `[left, bottom, right, top]`
+in assembly coordinates. Use the smallest clear rectangle across the entire
+wall thickness. The **plug** is either null (fit UNKNOWN) or:
+
+| Field | Interpretation |
+| --- | --- |
+| offset_xyz | Signed offset from the mounted footprint origin at board top to the mating face center. Already expressed in assembly axes at the specified rotation; not rotated again. |
+| envelope_wh | Positive maximum width and height of the swept rectangle centered on that point. Include overmold and the entire insertion travel across the wall. |
+| tolerance_xyz | Nonnegative worst-case relative displacement on each axis. Include installation errors; mount tolerance is **not** added automatically. |
+| clearance | Minimum residual gap on each X/Z edge after tolerances, nonnegative. |
+| face_y | Inclusive `[min, max]` allowed depth of the mating face; its entire tolerance interval must be inside. |
+
+Example: right clearance = right edge − mating center X − width/2 − X
+tolerance. Margin = clearance − minimum. All four edges and both depth
+bounds must pass. A negative margin indicates the shortfall, not necessarily
+physical overlap. Arithmetic uses integer nanometres and half-nanometres.
+
+A missing required measurement gives UNKNOWN. A changed footprint, side,
+rotation or drill is a known FAIL. Unlisted references are out of scope.
+Mount-only and port-only contracts are allowed; an empty contract is not.
+Review the required list before freezing it. Use new revisions for changed
+measurements, panel geometry or assumptions.

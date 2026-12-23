@@ -1,0 +1,68 @@
+# Fit Checks
+
+**Will the plug still fit after this board revision?** Check a measured board against
+a *fixed* panel. Find a hole that moved, the wrong connector orientation, or a
+plug that passes through the centerline but clips the edge. Offline, no model,
+CAD application, network, or account required for the JSON workflow.
+
+## Try it in a minute
+
+From this checkout with Python 3.10 or newer, no installation:
+
+```sh
+python -m fit_checks check examples/bench/panel.json examples/bench/board.json
+python -m fit_checks check examples/bench/panel.json examples/bench/shifted.json
+```
+
+The second command **should exit 1**. The synthetic socket moved 0.9 mm to the
+right. A 10 mm plug in a 12 mm opening has just 0.10 mm left on that side.
+The panel requires 0.25 mm:
+
+```text
+FAIL     J1.right: 0.1 mm, need ≥ 0.25 mm (margin -0.15 mm)
+```
+
+Try changing the socket X coordinate to 120.75 in a copy. The margin should
+be exactly zero: it meets the requirement, with no reserve. Do not adjust
+the requirement just to get a pass.
+
+| Exit | Verdict | Meaning |
+| --- | --- | --- |
+| 0 | PASS | All specified checks passed. Only the features listed in the panel were checked. |
+| 1 | FAIL | At least one known failure. Other checks can still be unknown. |
+| 2 | UNKNOWN | No verified pass: missing, inconsistent, unsupported or unreadable input. Also the CLI usage error code. |
+
+Use `--json` for machine-readable evidence. Reports include input digests,
+revisions, rule and tool versions, actual measurements and individual margins.
+You can install with `python -m pip install .` in your own environment for the
+`fit-checks` command. See [the input guide](docs/format.md) to adapt the examples.
+
+## Check a change without moving the goalposts
+
+Keep the reviewed panel, expected candidate digest and checker **outside**
+the proposed edit. Run the trusted checker on inert input files. For example,
+the pinned synthetic case is:
+
+```sh
+python -m fit_checks check examples/bench/panel.json examples/bench/board.json \
+  --panel-sha256 686d48e07ceb9b7a6d9ae7a8516ea26b97d93b487092f3ed1a3c1dc6699d11f8 \
+  --board-sha256 709b165c770b86879a4d93acde6aa72689c98ae39c5479288d3158c99c9b5bab \
+  --json
+```
+
+In CI, supply both digests from a trusted revision or independent review step.
+Computing the expected digest from a candidate just before running it only
+demonstrates the option; it **does not** authenticate it. Without a pin, the
+report explicitly labels the hash as observed. Don't treat a previous report
+as proof of a new revision.
+
+## Scope
+
+This is a dimensional check, not 3D interference analysis. It assumes straight
+insertion through a rectangular through-opening, a reviewed mating transform,
+and a known plug envelope including its widest section at the panel. No
+automated enclosure extraction, cable routing, deflection, electrical checks,
+manufacturing approval or safety certification. A pass for a subset of parts
+does not validate the entire assembly. All included dimensions are illustrative.
+
+Run the tests with `python -m unittest discover`.

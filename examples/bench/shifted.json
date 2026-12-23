@@ -1,0 +1,13 @@
+{
+  "schema": "fit-checks/board-v1",
+  "revision": "synthetic-shifted",
+  "units": "mm",
+  "frame": "right-in-up",
+  "mounts": {
+    "H1": {"xy": [105, 75], "drill": 2.7},
+    "H2": {"xy": [135, 75], "drill": 2.7}
+  },
+  "ports": {
+    "J1": {"xy": [120.9, 75], "footprint": "Lab:Socket", "side": "front", "rotation_deg": 180}
+  }
+}

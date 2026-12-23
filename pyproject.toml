@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fit-checks"
+dynamic = ["version"]
+description = "Offline checks for board-to-panel alignment and rectangular plug clearance"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[project.scripts]
+fit-checks = "fit_checks.cli:main"
+
+[tool.setuptools]
+packages = ["fit_checks"]
+
+[tool.setuptools.dynamic]
+version = {attr = "fit_checks.__version__"}
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

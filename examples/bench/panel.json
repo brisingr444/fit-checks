@@ -1,0 +1,27 @@
+{
+  "schema": "fit-checks/panel-v1",
+  "revision": "synthetic-panel-1",
+  "units": "mm",
+  "frame": "right-in-up",
+  "datum_xy": [100, 70],
+  "board_top_z": 3,
+  "mount_tolerance": 0.1,
+  "mounts": {
+    "H1": {"xy": [5, 5], "drill": 2.7},
+    "H2": {"xy": [35, 5], "drill": 2.7}
+  },
+  "ports": {
+    "J1": {
+      "footprint": "Lab:Socket",
+      "rotation_deg": 180,
+      "opening_xz": [14, 2, 26, 10],
+      "plug": {
+        "offset_xyz": [0, -5, 3],
+        "envelope_wh": [10, 6],
+        "tolerance_xyz": [0, 0.1, 0.1],
+        "clearance": 0.25,
+        "face_y": [-0.2, 0.2]
+      }
+    }
+  }
+}
