@@ -85,3 +85,10 @@ manufacturing approval or safety certification. A pass for a subset of parts
 does not validate the entire assembly. All included dimensions are illustrative.
 
 Run the tests with `python -m unittest discover`.
+
+## Explore the reporting pattern
+
+The [optional record checks](examples/records.md) show how the same small
+reporting interface can reject a misleading RTL, power-flow or simulation
+result. They run from source only. No external files are needed for the
+synthetic board example or the core test suite.
