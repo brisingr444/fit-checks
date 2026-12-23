@@ -28,7 +28,7 @@ panel from the actual mechanical design before checking a real installation.
 ## Reader boundary
 
 The reader extracts only the requested references from modern .kicad_pcb
-S-expressions (format stamps 20241229 and 20260206, maximum 16 MiB). It
+S-expressions (format stamps 20241030, 20241229 and 20260206, maximum 16 MiB). It
 checks top-side connector footprint IDs and orientations, and supports
 centered single round non-plated mounts only. A footprint may be excluded
 from position exports; the four holes on this board are. Reading the source

@@ -33,18 +33,18 @@ def parse_board(data: bytes):
     except Exception as exc:
         # Malformed strings and lists raise several unrelated parser exceptions.
         # Do not print potentially private board text from their messages.
-        raise Invalid(f"invalid board syntax ({type(exc).__name__})") from exc
+        raise Invalid(f"invalid board syntax ({type(exc).__name__})") from None
     require(len(roots) == 1 and tagged(roots[0], "kicad_pcb"), "expected one KiCad board")
     board = roots[0]
     version = one(board, "version")
     require(
-        len(version) == 2 and version[1] in (20241229, 20260206), "unsupported KiCad file revision"
+        len(version) == 2 and version[1] in (20241030, 20241229, 20260206),
+        "unsupported KiCad file revision",
     )
     return board, int(version[1])
 
 
 def tagged(item, tag):
-
     return isinstance(item, list) and bool(item) and type(item[0]) is Keyword and item[0] == tag
 
 
@@ -91,6 +91,16 @@ def port(item, xy, rotation):
     }
 
 
+def footprints(tree):
+    for item in children(tree, "footprint"):
+        labels = [p for p in children(item, "property") if len(p) > 1 and p[1] == "Reference"]
+        require(
+            len(labels) == 1 and len(labels[0]) >= 3 and type(labels[0][2]) is str,
+            "ambiguous footprint reference",
+        )
+        yield labels[0][2], item
+
+
 def measure(data: bytes, panel: dict) -> dict:
     mounts = refs(panel.get("mounts"), "mounts")
     ports = refs(panel.get("ports"), "ports")
@@ -105,13 +115,7 @@ def measure(data: bytes, panel: dict) -> dict:
         "ports": {},
     }
     seen = set()
-    for item in children(tree, "footprint"):
-        labels = [p for p in children(item, "property") if len(p) > 1 and p[1] == "Reference"]
-        require(
-            len(labels) == 1 and len(labels[0]) >= 3 and type(labels[0][2]) is str,
-            "ambiguous footprint reference",
-        )
-        ref = labels[0][2]
+    for ref, item in footprints(tree):
         if ref not in wanted:
             continue
         require(ref not in seen, f"multiple footprints for {ref}")

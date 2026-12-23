@@ -8,7 +8,8 @@ from pathlib import Path
 
 from . import __version__
 from .evidence import Invalid, Report, document, read_file
-from .geometry import evaluate
+from .geometry import evaluate, token
+from .board import compare, inventory, library_map, read
 
 
 def check(args) -> Report:
@@ -40,6 +41,29 @@ def check(args) -> Report:
     return report
 
 
+def board_review(args) -> Report:
+    report = Report(f"kicad-{args.action}-v1")
+    try:
+        extra = {token(ref, "additional reference") for ref in args.ref}
+
+        def load(name):
+            data = read_file(getattr(args, name), 16 * 1024 * 1024)
+            report.bind(name, data, getattr(args, name + "_sha256"))
+            result = read(data, extra)
+            report.inputs[name]["format"] = result.version
+            return result
+
+        if args.action == "scan":
+            inventory(report, load("board"), extra)
+        else:
+            compare(
+                report, load("base"), load("board"), extra, aliases=library_map(args.library_map)
+            )
+    except (Invalid, OSError) as exc:
+        report.add("input", None, str(exc))
+    return report
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="fit-checks", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
@@ -53,6 +77,28 @@ def main(argv=None) -> int:
     cmd.add_argument("--openings", type=Path, help="review a proposed panel cutout change")
     cmd.add_argument("--openings-sha256", help="expected opening proposal digest")
     cmd.add_argument("--json", action="store_true", help="emit a versioned JSON report")
+    for command, help_text in [
+        ("scan", "list mechanical interfaces on a native KiCad board"),
+        ("diff", "detect mechanical changes between native KiCad revisions"),
+    ]:
+        cmd = commands.add_parser(command, help=help_text)
+        cmd.set_defaults(run=board_review, action=command)
+        if command == "diff":
+            cmd.add_argument("base", type=Path, help="trusted .kicad_pcb")
+            cmd.add_argument(
+                "--library-map",
+                action="append",
+                default=[],
+                metavar="FROM=TO",
+                help="approve a specific library namespace change, not a footprint change",
+            )
+            cmd.add_argument("--base-sha256", help="expected baseline digest")
+        cmd.add_argument("board", type=Path, help="candidate .kicad_pcb")
+        cmd.add_argument("--board-sha256", help="expected candidate digest")
+        cmd.add_argument(
+            "--ref", action="append", default=[], help="also check this reference (repeatable)"
+        )
+        cmd.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     report = args.run(args)
     output = report.render(args.json)

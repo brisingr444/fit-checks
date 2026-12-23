@@ -5,6 +5,19 @@ a *fixed* panel. Find a hole that moved, the wrong connector orientation, or a
 plug that passes through the centerline but clips the edge. Offline, no model,
 CAD application, network, or account required for the JSON workflow.
 
+## Already have a KiCad project?
+
+Compare two boards in place. No JSON preparation is needed:
+
+```sh
+python -m pip install '.[kicad]'
+fit-checks scan before.kicad_pcb
+fit-checks diff before.kicad_pcb after.kicad_pcb
+```
+
+See [board comparisons](docs/boards.md) for automatically protected parts,
+cutout and drill changes, and how to include additional references.
+
 ## Try it in a minute
 
 From this checkout with Python 3.10 or newer, no installation:
