@@ -1,0 +1,23 @@
+{
+  "schema": "fit-checks/panel-v1",
+  "revision": "rp2040-proposed-datums-1",
+  "units": "mm",
+  "frame": "right-in-up",
+  "datum_xy": [100, 70],
+  "board_top_z": 3,
+  "mount_tolerance": 0.1,
+  "mounts": {
+    "H1": {"xy": [3.5, 3.5], "drill": 2.7},
+    "H2": {"xy": [41.5, 3.5], "drill": 2.7},
+    "H3": {"xy": [41.5, 61.5], "drill": 2.7},
+    "H4": {"xy": [3.5, 61.5], "drill": 2.7}
+  },
+  "ports": {
+    "J1": {
+      "footprint": "Connector_USB:USB_C_Receptacle_GCT_USB4085",
+      "rotation_deg": 180,
+      "opening_xz": [20, 2, 32, 10],
+      "plug": null
+    }
+  }
+}

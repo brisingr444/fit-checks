@@ -1,0 +1,7 @@
+{
+  "schema": "fit-checks/openings-v1",
+  "units": "mm",
+  "frame": "right-in-up",
+  "revision": "right-edge-plus-0.4",
+  "openings": {"J1": [14, 2, 26.4, 10]}
+}

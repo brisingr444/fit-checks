@@ -37,6 +37,25 @@ revisions, rule and tool versions, actual measurements and individual margins.
 You can install with `python -m pip install .` in your own environment for the
 `fit-checks` command. See [the input guide](docs/format.md) to adapt the examples.
 
+## Change the opening, not the board
+
+Keep the shifted board and the same reviewed limits. Move just the right edge
+of the opening by 0.4 mm:
+
+```sh
+python -m fit_checks check examples/bench/panel.json examples/bench/shifted.json \
+  --openings examples/bench/revised-opening.json
+```
+
+Now the edge clears by 0.50 mm (0.25 mm to spare). Widening the opening
+indefinitely isn't a fix: the checker also tests the permitted cutout boundary.
+
+## Read a KiCad board
+
+With the optional `kicad` extra, pass a supported `.kicad_pcb` file instead
+of a measurement JSON. [Try the real RP2040 board](examples/rp2040/README.md):
+nine known measurements pass but the plug fit correctly remains **UNKNOWN**.
+
 ## Check a change without moving the goalposts
 
 Keep the reviewed panel, expected candidate digest and checker **outside**
@@ -45,7 +64,7 @@ the pinned synthetic case is:
 
 ```sh
 python -m fit_checks check examples/bench/panel.json examples/bench/board.json \
-  --panel-sha256 686d48e07ceb9b7a6d9ae7a8516ea26b97d93b487092f3ed1a3c1dc6699d11f8 \
+  --panel-sha256 0eefc0678b3ca04057e783fd2be4b09e7b205ee283f759a7831deb51406ae807 \
   --board-sha256 709b165c770b86879a4d93acde6aa72689c98ae39c5479288d3158c99c9b5bab \
   --json
 ```

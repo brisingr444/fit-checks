@@ -108,8 +108,16 @@ def mount_check(report, ref, target, actual, datum, tolerance):
     )
 
 
-def port_check(report, ref, spec, actual, datum, top_z):
-    fields(spec, ref, "footprint", "rotation_deg", "opening_xz", "plug")
+def rectangle(values, name):
+    left, bottom, right, top = vector(values, 4, name)
+    require(left < right and bottom < top, f"{name} must have positive width and height")
+    return left, bottom, right, top
+
+
+def port_check(report, ref, spec, actual, datum, top_z, edits):
+    require(isinstance(spec, dict), f"{ref}: expected port specification")
+    optional = ("opening_limit_xz",) if "opening_limit_xz" in spec else ()
+    fields(spec, ref, "footprint", "rotation_deg", "opening_xz", "plug", *optional)
     fields(actual, ref, "footprint", "rotation_deg", "xy", "side")
     x, y = vector(actual["xy"], 2, "port xy")
     library = token(spec["footprint"], "footprint")
@@ -131,6 +139,22 @@ def port_check(report, ref, spec, actual, datum, top_z):
         report.add(f"{ref}.fit", None, "mating transform invalid for this footprint pose")
         return
 
+    original = rectangle(spec["opening_xz"], "opening_xz")
+    current = original
+    if ref in edits:
+        require(bool(optional), f"{ref}: no approved opening limit")
+        current = rectangle(edits[ref], f"{ref} proposed opening")
+        report.add(
+            f"{ref}.changed",
+            current != original,
+            "opening changed" if current != original else "proposal is unchanged",
+        )
+    left, bottom, right, top = current
+    if optional:
+        lmin, bmin, rmax, tmax = rectangle(spec["opening_limit_xz"], "opening_limit_xz")
+        spare = min(left - lmin, bottom - bmin, rmax - right, tmax - top)
+        margin(report, f"{ref}.wall_reserve", spare, 0)
+
     plug = spec["plug"]
     require(plug is not None, f"{ref}: no verified mating transform or plug envelope")
     fields(plug, "plug", "offset_xyz", "envelope_wh", "tolerance_xyz", "clearance", "face_y")
@@ -140,8 +164,6 @@ def port_check(report, ref, spec, actual, datum, top_z):
     gap = nm(plug["clearance"], "clearance", nonnegative=True)
     lo, hi = vector(plug["face_y"], 2, "face_y")
     require(lo <= hi, "reversed face depth interval")
-    left, bottom, right, top = vector(spec["opening_xz"], 4, "opening_xz")
-    require(left < right and bottom < top, "opening must have positive width and height")
     cx, cy, cz = x - datum[0] + ox, y - datum[1] + oy, top_z + oz
 
     # Twice-nm arithmetic preserves half-widths for odd-nm envelopes.
@@ -156,7 +178,7 @@ def port_check(report, ref, spec, actual, datum, top_z):
     margin(report, f"{ref}.far", hi - cy - uy, 0)
 
 
-def evaluate(report: Report, panel: dict, board: dict) -> None:
+def evaluate(report: Report, panel: dict, board: dict, proposal: dict | None = None) -> None:
     """Check only explicitly contracted features. Do not infer a registration."""
     common = ("schema", "revision", "units", "frame", "mounts", "ports")
     fields(panel, "panel", *common, "datum_xy", "board_top_z", "mount_tolerance")
@@ -172,6 +194,16 @@ def evaluate(report: Report, panel: dict, board: dict) -> None:
         require(not (mounts & ports), f"{kind}: reference is both a mount and a port")
     require(panel["mounts"] or panel["ports"], "empty specification")
 
+    edits = {}
+    if proposal is not None:
+        fields(proposal, "proposal", "schema", "revision", "units", "frame", "openings")
+        report.inputs["openings"]["revision"] = header(proposal, "openings")
+        edits = proposal["openings"]
+        names = refs(edits, "opening edits")
+        require(
+            bool(names) and names <= panel["ports"].keys(), "expected edits to contracted ports"
+        )
+
     for group in ("mounts", "ports"):
         for ref, spec in sorted(panel[group].items()):
             try:
@@ -180,6 +212,6 @@ def evaluate(report: Report, panel: dict, board: dict) -> None:
                 if group == "mounts":
                     mount_check(report, ref, spec, observed, datum, tolerance)
                 else:
-                    port_check(report, ref, spec, observed, datum, top)
+                    port_check(report, ref, spec, observed, datum, top, edits)
             except Invalid as exc:
                 report.add(f"{ref}.fit", None, str(exc))

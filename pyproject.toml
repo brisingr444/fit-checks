@@ -9,6 +9,9 @@ description = "Offline checks for board-to-panel alignment and rectangular plug 
 requires-python = ">=3.10"
 readme = "README.md"
 
+[project.optional-dependencies]
+kicad = ["sexpdata==1.0.2"]
+
 [project.scripts]
 fit-checks = "fit_checks.cli:main"
 

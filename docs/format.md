@@ -59,3 +59,18 @@ rotation or drill is a known FAIL. Unlisted references are out of scope.
 Mount-only and port-only contracts are allowed; an empty contract is not.
 Review the required list before freezing it. Use new revisions for changed
 measurements, panel geometry or assumptions.
+
+## Changing the panel, not the board
+
+A port may opt in to mechanical edits by defining **opening_limit_xz**:
+the largest permitted cutout rectangle, after reserving material around
+features and edges. Derive it from a separate review of the panel; the
+checker does not infer strength, distances to adjacent openings or wall
+thickness. For example, see [the proposed opening](../examples/bench/revised-opening.json).
+The optional `--openings` document names only the openings being changed.
+Everything else, including board, datum, plug, mounting pattern and limits,
+stays fixed. Unknown ports, missing permission, or extra fields block
+acceptance. Each submitted opening must differ from the baseline. A negative
+wall reserve means the hole exceeds the approved region, even if the plug fits.
+Use `--openings-sha256` to bind that measurement file as well. A changed JSON
+measurement is not proof of an edited CAD model; verify the exported revision.

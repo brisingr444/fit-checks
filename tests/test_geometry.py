@@ -36,7 +36,7 @@ class FitTests(unittest.TestCase):
     def test_nominal(self):
         report = self.check()
         self.assertEqual(report.verdict, "PASS")
-        self.assertEqual(len(report.checks), 11)
+        self.assertEqual(len(report.checks), 12)
         self.assertEqual(checks(report)["J1.left"]["observed_mm"], 1)
         self.assertEqual(checks(report)["J1.top"]["margin_mm"], 0.65)
         json.dumps(report.as_dict(), allow_nan=False)

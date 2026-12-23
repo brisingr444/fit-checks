@@ -69,3 +69,31 @@ class CliTests(unittest.TestCase):
                 result = command(PANEL, path, "--json")
                 self.assertEqual(result.returncode, 2, result.stderr)
                 self.assertEqual(json.loads(result.stdout)["verdict"], "UNKNOWN")
+
+    def test_panel_change_isolated_from_board_and_limits(self):
+        args = [PANEL, EXAMPLE / "shifted.json", "--json", "--openings"]
+        revised = EXAMPLE / "revised-opening.json"
+        changed = command(*args, revised)
+        output = json.loads(changed.stdout)
+        self.assertEqual(changed.returncode, 0, output)
+        right = next(c for c in output["checks"] if c["id"] == "J1.right")
+        self.assertEqual(right["margin_mm"], 0.25)
+        self.assertEqual(output["inputs"]["openings"]["revision"], "right-edge-plus-0.4")
+        self.assertEqual(command(*args, revised, "--openings-sha256", "0" * 64).returncode, 2)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "proposal.json"
+            for updates, status, reason in [
+                ({"openings": {"J1": [14, 2, 28, 10]}}, 1, "wall_reserve"),
+                ({"openings": {"J1": [14, 2, 26, 10]}}, 1, "unchanged"),
+                ({"openings": {"J2": [14, 2, 26, 10]}}, 2, "contracted ports"),
+                ({"mount_tolerance": 10}, 2, "unexpected"),
+                ({"openings": {}}, 2, "contracted ports"),
+                ({"openings": {"J1": [14, 2, 14, 10]}}, 2, "positive width"),
+            ]:
+                with self.subTest(updates=updates):
+                    proposal = json.loads(revised.read_text())
+                    proposal.update(updates)
+                    path.write_text(json.dumps(proposal))
+                    result = command(*args, path)
+                    self.assertEqual(result.returncode, status, result.stdout)
+                    self.assertIn(reason, result.stdout)
