@@ -9,6 +9,7 @@ from pathlib import Path
 from . import __version__
 from .evidence import Invalid, Report, document, read_file
 from .geometry import evaluate, token
+from .proposal import suggest
 from .board import compare, inventory, library_map, read
 
 
@@ -28,6 +29,8 @@ def check(args) -> Report:
             report.inputs["board"]["adapter"] = "kicad-placement-v1"
         else:
             board = document(board_data)
+        if args.action == "suggest":
+            return suggest(report, panel, board, args.out, args.revision)
         proposal = None
         if args.openings is not None:
             data = read_file(args.openings)
@@ -68,15 +71,23 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="fit-checks", description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(required=True)
-    cmd = commands.add_parser("check", help="compare a board to a fixed panel")
-    cmd.set_defaults(run=check)
-    cmd.add_argument("panel", type=Path, help="reviewed panel JSON")
-    cmd.add_argument("board", type=Path, help="candidate board JSON or .kicad_pcb")
-    cmd.add_argument("--panel-sha256", help="trusted digest of the frozen panel")
-    cmd.add_argument("--board-sha256", help="expected candidate digest")
-    cmd.add_argument("--openings", type=Path, help="review a proposed panel cutout change")
-    cmd.add_argument("--openings-sha256", help="expected opening proposal digest")
-    cmd.add_argument("--json", action="store_true", help="emit a versioned JSON report")
+    for command, description in [
+        ("check", "compare a board to a fixed panel"),
+        ("suggest", "write a minimal feasible cutout revision for review"),
+    ]:
+        cmd = commands.add_parser(command, help=description)
+        cmd.set_defaults(run=check, action=command)
+        cmd.add_argument("panel", type=Path, help="reviewed panel JSON")
+        cmd.add_argument("board", type=Path, help="candidate board JSON or .kicad_pcb")
+        cmd.add_argument("--panel-sha256", help="trusted digest of the frozen panel")
+        cmd.add_argument("--board-sha256", help="expected candidate digest")
+        if command == "check":
+            cmd.add_argument("--openings", type=Path, help="review a proposed panel cutout change")
+            cmd.add_argument("--openings-sha256", help="expected opening proposal digest")
+        else:
+            cmd.add_argument("--revision", required=True, help="new proposal revision")
+            cmd.add_argument("--out", type=Path, required=True, help="new file (never overwritten)")
+        cmd.add_argument("--json", action="store_true", help="emit a versioned JSON report")
     for command, help_text in [
         ("scan", "list mechanical interfaces on a native KiCad board"),
         ("diff", "detect mechanical changes between native KiCad revisions"),

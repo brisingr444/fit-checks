@@ -74,3 +74,39 @@ acceptance. Each submitted opening must differ from the baseline. A negative
 wall reserve means the hole exceeds the approved region, even if the plug fits.
 Use `--openings-sha256` to bind that measurement file as well. A changed JSON
 measurement is not proof of an edited CAD model; verify the exported revision.
+
+## Compute an edit instead of guessing the opening size
+
+```sh
+python -m fit_checks suggest examples/bench/panel.json examples/bench/shifted.json \
+  --revision proposed-01 --out opening-01.json
+python -m fit_checks check examples/bench/panel.json examples/bench/shifted.json \
+  --openings opening-01.json
+```
+
+The guarded change is X right 26.00 → **26.15 mm**, not a full recenter.
+Each edge with a deficit moves outward by its shortfall, rounded up to the
+next whole nanometre. The other edges remain unchanged. This is the minimum
+axis-aligned expansion, not an optimization over translation, part choice
+or wall geometry. The measurement model assumes a rectangular opening with
+no corner radius, draft or chamfer. Add practical reserve to your reviewed
+clearance and tolerance specification before using the tool.
+
+For a panel with two or more ports, set **minimum_web** on the top-level
+panel to a positive distance in mm. The reported web is the smallest
+straight-line distance between any two rectangles, including diagonal
+corner gaps. Overlapping or touching openings have zero web. Measurement
+is rounded down to whole nanometres. This constraint is opt-in: omitting
+it means **no inter-port material check**. It does not measure wall strength.
+
+The proposal must stay within each edited port's **opening_limit_xz** and the
+minimum web, if specified. A changed pose, depth or hole problem can't be
+fixed by expanding the cutout. In these cases the command stops. It also
+does not emit a proposal for an already passing panel or an unknown model.
+
+On success the checker re-evaluates the serialized proposal against the full
+contract before writing a **new** file. Its PASS applies to the proposed
+dimensions, not the original panel. An existing file is never replaced.
+Only consume the named output on exit 0; check its digest against the
+openings entry in the report. Export the actual CAD dimensions independently
+and recheck them; the tool does not modify the enclosure model.

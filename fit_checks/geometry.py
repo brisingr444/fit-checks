@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from itertools import combinations
 import re
 from decimal import Decimal
 
@@ -65,6 +66,8 @@ def describe(value):
 def margin(report, key, measured, required, *, scale=SCALE):
     # Measured clearance is signed. A negative value is physical overlap in this model.
     residual = measured - required
+    # For X/Z edges give the smallest whole-nm outward edit, rounded up.
+    edit = {"expand_nm": max(0, (-residual + 1) // 2)} if scale == 2 * SCALE else {}
     report.add(
         key,
         residual >= 0,
@@ -73,6 +76,7 @@ def margin(report, key, measured, required, *, scale=SCALE):
         observed_mm=measured / scale,
         minimum_mm=required / scale,
         margin_mm=residual / scale,
+        **edit,
     )
 
 
@@ -181,7 +185,8 @@ def port_check(report, ref, spec, actual, datum, top_z, edits):
 def evaluate(report: Report, panel: dict, board: dict, proposal: dict | None = None) -> None:
     """Check only explicitly contracted features. Do not infer a registration."""
     common = ("schema", "revision", "units", "frame", "mounts", "ports")
-    fields(panel, "panel", *common, "datum_xy", "board_top_z", "mount_tolerance")
+    optional = ("minimum_web",) if "minimum_web" in panel else ()
+    fields(panel, "panel", *common, "datum_xy", "board_top_z", "mount_tolerance", *optional)
     fields(board, "board", *common)
     report.inputs["panel"]["revision"] = header(panel, "panel")
     report.inputs["board"]["revision"] = header(board, "board")
@@ -204,6 +209,9 @@ def evaluate(report: Report, panel: dict, board: dict, proposal: dict | None = N
             bool(names) and names <= panel["ports"].keys(), "expected edits to contracted ports"
         )
 
+    if "minimum_web" in panel:
+        check_webs(report, panel, edits)
+
     for group in ("mounts", "ports"):
         for ref, spec in sorted(panel[group].items()):
             try:
@@ -215,3 +223,25 @@ def evaluate(report: Report, panel: dict, board: dict, proposal: dict | None = N
                     port_check(report, ref, spec, observed, datum, top, edits)
             except Invalid as exc:
                 report.add(f"{ref}.fit", None, str(exc))
+
+
+def check_webs(report, panel, edits):
+    """Check the narrowest ligament between any two through-openings."""
+    minimum = nm(panel["minimum_web"], "minimum_web", positive=True)
+    require(len(panel["ports"]) >= 2, "minimum_web requires two or more ports")
+    windows = {}
+    for ref, spec in panel["ports"].items():
+        require(isinstance(spec, dict), f"invalid port {ref}")
+        windows[ref] = rectangle(edits.get(ref, spec.get("opening_xz")), ref)
+    closest = None
+    for a, b in combinations(sorted(windows), 2):
+        l1, b1, r1, t1 = windows[a]
+        l2, b2, r2, t2 = windows[b]
+        dx = max(l1 - r2, l2 - r1, 0)
+        dz = max(b1 - t2, b2 - t1, 0)
+        candidate = (dx * dx + dz * dz, a, b)
+        if closest is None or candidate < closest:
+            closest = candidate
+    squared, a, b = closest
+    # Clearance rounds down, unlike the radial error, which rounds up.
+    margin(report, f"web.{a}.{b}", math.isqrt(squared), minimum)

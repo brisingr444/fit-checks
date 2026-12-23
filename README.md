@@ -63,6 +63,17 @@ python -m fit_checks check examples/bench/panel.json examples/bench/shifted.json
 Now the edge clears by 0.50 mm (0.25 mm to spare). Widening the opening
 indefinitely isn't a fix: the checker also tests the permitted cutout boundary.
 
+Prefer the smallest repair? Calculate it from the failing dimensions:
+
+```sh
+python -m fit_checks suggest examples/bench/panel.json examples/bench/shifted.json \
+  --revision trial-1 --out trial-1.json
+```
+
+This produces a reviewable 0.15 mm expansion, then checks it before writing.
+It will not propose a change outside the allowed cutout. For multi-port panels
+you can [protect the material between openings](docs/format.md#compute-an-edit-instead-of-guessing-the-opening-size).
+
 ## Read a KiCad board
 
 With the optional `kicad` extra, pass a supported `.kicad_pcb` file instead
