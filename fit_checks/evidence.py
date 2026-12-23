@@ -66,7 +66,10 @@ class Report:
 
     def bind(self, name: str, data: bytes, expected: str | None = None) -> str:
         actual = digest(data)
-        self.inputs[name] = {"sha256": actual, "pinned": expected is not None}
+        binding = (
+            "observed" if expected is None else ("pinned" if expected == actual else "mismatch")
+        )
+        self.inputs[name] = {"sha256": actual, "pinned": binding == "pinned", "binding": binding}
         require(expected is None or expected == actual, f"{name}: SHA-256 mismatch")
         return actual
 
@@ -96,7 +99,7 @@ class Report:
             return json.dumps(self.as_dict(), indent=2, allow_nan=False, sort_keys=True)
         lines = [f"{self.verdict}  {self.rule}  ·  fit-checks {__version__}"]
         for name, entry in self.inputs.items():
-            state = "pinned" if entry["pinned"] else "observed"
+            state = entry["binding"]
             rev = entry.get("revision", "")
             lines.append(f"  {name} {rev} [{state}] sha256:{entry['sha256']}")
         for c in self.checks:

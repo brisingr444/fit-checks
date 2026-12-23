@@ -92,3 +92,15 @@ The [optional record checks](examples/records.md) show how the same small
 reporting interface can reject a misleading RTL, power-flow or simulation
 result. They run from source only. No external files are needed for the
 synthetic board example or the core test suite.
+
+## Contributing
+
+This development preview is AI-assisted. The board fixture in
+`examples/bench` is fictional. The linked public reference projects from
+TraceForge, SiliconForge, Workcell Foundry and PowerSystem have separate
+authorship, license and simulation disclosures. The panel workflow is intended
+for mechanical reviews such as those in SynthCrew; the checker is independent
+of those applications and is not proof of integration or external adoption.
+
+[Bring a counterexample](CONTRIBUTING.md) · [Review automation](docs/review.md)
+· [MIT license](LICENSE)

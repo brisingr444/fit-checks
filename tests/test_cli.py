@@ -53,6 +53,10 @@ class CliTests(unittest.TestCase):
         stale = command(PANEL, EXAMPLE / "shifted.json", *flags)
         self.assertEqual(stale.returncode, 2)
         self.assertIn("board: SHA-256 mismatch", stale.stdout)
+        self.assertFalse(json.loads(stale.stdout)["inputs"]["board"]["pinned"])
+        mismatch = command(PANEL, BOARD, "--panel-sha256", "0" * 64)
+        self.assertIn("[mismatch]", mismatch.stdout)
+        self.assertNotIn("[pinned]", mismatch.stdout)
         with TemporaryDirectory() as tmp:
             relaxed = Path(tmp) / "changed.json"
             relaxed.write_bytes(PANEL.read_bytes().replace(b"0.25", b"0.01"))
